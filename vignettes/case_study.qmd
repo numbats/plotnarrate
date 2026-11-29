@@ -1,5 +1,5 @@
 ---
-title: "Can null plots improve LLM generated alt text for residual plots?"
+title: "Can LLM-generated alt text be improved by incorporating null plots?"
 vignette: >
   %\VignetteIndexEntry{case_study}
   %\VignetteEngine{quarto::html}
@@ -10,32 +10,149 @@ knitr:
     comment: '#>'
 ---
 
-```{r}
-#| label: setup
-library(plotnarrate)
-```
-
 # Why do we need alternative text for statistical graphic?
 
-(Why residual plots are important for regression diagnostics.)
-Alt-text provides a textual representation of visual content and can improve the accessibility of visualisations for readers with visual impairments. For data visualisations, effective descriptions should communicate the essential information conveyed by a chart, including relevant statistical relationships, trends, and patterns, rather than merely listing its visual components.
+Residual plots are important diagnostic tools for identifying violations of model assumptions, including nonlinearity and heteroscedasticity. However, much of the information conveyed by these plots is visual. Alt-text provides a textual representation of visual content and can improve the accessibility of visualisations for readers with visual impairments.
 
-(Why describing residual plots is challenging.)
-However, generating such descriptions remains challenging, particularly for residual plots, which are used to assess regression assumptions and identify potential model inadequacies. Their interpretation requires distinguishing systematic patterns from random variation. The lineup protocol supports this distinction by comparing an observed plot with plots generated under a null model.
+Generating meaningful descriptions for residual plots is particularly challenging. Their interpretation requires distinguishing systematic patterns from random variation. For example, an apparent curved pattern in a residual plot does not necessarily indicate nonlinearity, as similar patterns may arise by chance. 
 
-(How plotnarrate uses multimodal LLMs to generate descriptions.)
-**plotnarrate** ...
+One approach to addressing this challange is the lineup protocal, which compare the observed plot against plots generated under a null hypothesis. If the observed plot is distinguishable from the null plots, this suggests that its structure deviates from what would be expected under the null model.
 
-(Introduce the two approaches: residual plot alone and residual plot alongside null plots.)
+In this vignette, we explore how providing this additional visual context can influence automatically generated alt-text.
 
+# Introducing **plotnarrate**
 
+**plotnarrate** is a demo R package designed to generate alt-text from multimodal inputs (e.g., code, images, and text), to generate descriptions in batches using the `generate_altText()` function. The function outputs a .txt file containing the corresponding alt-text for each image. In this example, we focus on two approaches to generating alt-text for residual plots:
 
+**Residual Plot Only**: The model receives the observed residual plot without additional visual context. 
+
+**Residual + Lineup Plots**: The model receives the observed residual plot along with a lineup of null plots.
+
+![](figures/residual.png){fig-align="center"}
+
+We will use simulated residual plots to demonstrate both approaches and explore how the resulting descriptions differ. 
 
 # Dataset and plots
 
+The example uses simulated lineup data developed by Patrick Li as part of a related work on [residual diagnostics](https://www.tandfonline.com/doi/full/10.1080/10618600.2024.2344612#d1e305). All residual plots are generated from polynomial functions with varying characteristic:
 
-# Generating alt text for multiple images
+- **X-distribution:** Discrete, normal, log-normal, and uniform.
+- **Polynomial shapes:** Parabola, M-shape, S-shape, and triple-U.
+- **Sample size:** $n$
+- **Standard deviations:** $\sigma$
+
+The strength of the polynomial pattern is controlled by the effect size, defined as:  $$\text{Effect size} = \frac{\sqrt{n}}{\sigma}$$. 
+
+Larger effect sizes correspond to stronger underlying visual signals. In total, 588 residual plots were generated. For each residual plot, a separate lineup was generated, consisting of 20 scatterplot panels: one containing the observed data and the remaining 19 containing null (no-signal) plots.
+
+![](figures/grid.png){width="60%" fig-align="center"}
+
+# Generating alt text for residual plots
+
+First, we load the package and prepare the paths to the residual plot images. We then pass the image path to `generate_alt_text()`. We use GPT-5.1 for all alt-text generation. Each images are processed independent of each other. The **plotnarrate** package uses a system prompt designed to generate alt-text from multimodal inputs in accordance with established accessibility standards, such as Section 508. The full system prompt can be viewed [here](https://github.com/numbats/plotnarrate/blob/main/R/client_response.R). 
+
+```{r, eval=FALSE}
+library(autoalt)
+library(tools)
+# Path to residual plots
+file_path <- paste0(
+  "data/residuals_plots_/",
+  list.files("data/residuals_plots_/")
+)
+
+generate_alt_text(
+  file_path,
+  outfile = "data/residualPlot_altText.txt",
+  api = api,
+  combine = FALSE # Generate alt text for each images
+)
+```
+
+We used GPT-5.1 for all alt-text generation. Each image was processed once under each input condition. The **plotnarrate** package uses a system prompt designed to generate alt-text from multimodal inputs in accordance with established accessibility standards, such as Section 508.
+
+# Generating alt text for both inputs
+
+Next, let's provide the model with additional visual context by including the corresponding lineup of null plots. Here, an additional prompt was appended to the system prompt to guide the model in using the lineup for visual inference. The prompt instructed the model to use the comparative findings to inform the alt-text of the residual plot, rather than interpreting the two inputs independently. We achieve this by providing two images for each observation and setting **combine = TRUE**, which indicates that the two images should be processed together as a single input.
+
+```{r}
+combined_prompt <- "You will receive two images:
+
+1. A lineup plot: a grid of numbered residual plot panels. Exactly one panel shows the real data; the others are null plots simulated under the assumption that the model is correctly specified (no remaining structure in the residuals).
+2. A residual plot: the real residual plot on its own.
+
+Use the lineup only as supporting evidence. Find the lineup panel that matches the residual plot and judge whether it stands out from the null panels. If it does, the pattern in the residuals is likely real (for example, non-linearity, heteroscedasticity, or outliers). If it blends in, any apparent pattern is likely due to chance and the model assumptions appear reasonable.
+Your task is to generate alt-text for the residual plot. Do not generate a seperate alt text for the line up plot.
+"
+
+files <- list.files("data/lineup_plots_", pattern = "\\.png$")
+
+
+for (i in seq_along(files)) {
+    pair <- file.path(
+        c("data/lineup_plots_", "data/residuals_plots_"),
+        files[i]
+    )
+
+    message(paste0("Evaluating pair: ", file_path_sans_ext(files[i])))
+    generate_alt_text(
+        pair,
+        combine = TRUE, # Generate only one description for each pair of residual and lineup plot
+        outfile = paste0(
+            "data/lineup_residuals_altText/pair_",
+            file_path_sans_ext(files[i]),
+            ".txt"
+        ),
+        api = api,
+        user_instruct = combined_prompt
+    )
+}
+```
+
+# Extracting features from the generated text
+
+To examine the differences between the two approaches, we can extract statistical features mentioned in the generated descriptions.
+
+For this example, we use a curated feature dictionary covering nine statistical features, together with associated strength descriptors and negation expressions.
+
+![](figures/features.png){fig-align="center"}
+
+The dictionary was developed by extracting frequently occurring two-word phrases (bigrams), grouping phrases with similar meanings, identifying negation expressions, and adding terms representing reported feature strength.
+
+Of the 3,484 bigrams considered, 328 phrases from the residual-only descriptions occurred more than five times. These recurring phrases were used to construct the feature dictionary. Using this dictionary, each description can be classified according to whether a feature is identified, explicitly described as absent, or not mentioned. We also extract reported strength where applicable.
+
+# Comparing feature detection
+
+The following figure compares feature detection between the two input conditions, separating plots into smaller and larger effect-size groups. The third quartile of the effect-size distribution (8.746) is used as the threshold.
+
+![](figures/paired_table.png){fig-align="center"}
+
+Feature detection varied across the nine categories. Distribution, outliers, randomness, and spread were detected relatively frequently under both conditions, whereas association, centre, and trend were rarely detected.
+
+![](figures/vss_strength_comparison.png){fig-align="center"}
+
+The relationship between effect size and reported feature strength also varied across features. For polynomial patterns, the residual-only condition primarily identified strong patterns, with less clear differentiation between weak and moderate patterns. In the residual + lineup condition, descriptions identified patterns across weak, moderate, and strong signal levels. This suggests that comparative visual context may influence how the LLM reports the strength of polynomial patterns.
+
+Although all images contained polynomial patterns, heteroscedasticity was also identified in some descriptions. Where the simulated data had constant error variance, these detections represent false positives. This highlights that identifying a statistical feature does not necessarily imply accurate interpretation of the underlying data. 
+
+# Polynomial-pattern detection
+
+We can further investiage polynomial-pattern detection using a mixed-effect regression model, accounting for repeated observations of the same image. 
+
+![](figures/poly_detection.png){fig-align="center"}
+
+The results indicate a positive association between effect size and polynomial-pattern detection (β = 0.000177, 95% CI [0.000121, 0.000233]). Input condition was also associated with detection, with the residual-only condition showing lower detection than the residual + lineup condition (β = -0.063, 95% CI [-0.087, -0.039]).
+
+The predicted detection probabilities suggest that polynomial-pattern detection increases with effect size under both input conditions and is higher when lineup plots are provided.
+
+These findings suggest that comparative visual context may help the model identify polynomial patterns that are less apparent when the residual plot is presented alone. However, the results also highlight that additional visual context does not guarantee accurate interpretation of every statistical feature.
+
+# Conclusion
+
+This vignette demonstrated two approaches to generating alt-text for residual plots using plotnarrate: providing the residual plot alone and providing it alongside a lineup of null plots.
+
+The examples illustrate how additional visual context can influence the statistical information communicated in generated descriptions. In particular, the inclusion of null plots was associated with increased polynomial-pattern detection. However, false-positive detections and inconsistencies in reported feature strength highlight the importance of evaluating generated descriptions against the underlying data.
+
+Ultimately, generating useful alt-text for statistical graphics involves more than describing what is visually present. It also requires communicating statistical information accurately and distinguishing meaningful patterns from random variation.
 
 
 
-# 

@@ -2,5 +2,7 @@ pandoc: '3.10'
 pkgdown: 2.1.0
 pkgdown_sha: ~
 articles:
+  alt-text-guidance: alt-text-guidance.html
+  case_study: case_study.html
   compare-gpt-models: compare-gpt-models.html
-last_built: 2026-11-26T12:26Z
+last_built: 2026-11-29T03:30Z
