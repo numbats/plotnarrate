@@ -1,0 +1,285 @@
+---
+title: "Best Practices for Writing Alt Text for Data Visualisations"
+output:
+  rmarkdown::html_vignette:
+    css: vignette.css
+vignette: >
+  %\VignetteIndexEntry{alt-text-guidance}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+
+```
+
+```{r setup, message = FALSE}
+
+library(ggplot2)
+library(palmerpenguins)
+library(nullabor)
+library(dplyr)
+
+```
+
+# Overview
+
+Data visualisations are an important part of communicating statistical information. They help readers identify patterns, compare groups, understand relationships, and interpret results. However, not everyone can access visual information in the same way. People who are blind or have low vision may rely on screen readers and other assistive technologies to access the same information.
+
+Alternative text (alt text) provides a texutal description of visual content, making information in data visualisations more accessible. However, writing effective alt text for statistical graphics requires more than simply identifying the type of plot or describing its appearance. A useful description should communicate and focus on the important visual features, including the variables represented, visual encodings, and data patterns.
+
+This vignette introduces the essential ingredients of good alt text and illustrates them through examples of common data visualisations.
+
+
+
+# Good alt text describes the visualisation and not interprets it
+
+Good alt text provides the information someone needs to understand the plot's structure and visible features.
+
+The six basic ingredients for alt text are:
+
+1. **What type of visualisation is it?** For example, a scatterplot, line graph, bar chart, or boxplot.
+2. **What variables are represented?** For example, the variables on the axes or visual elements.
+3. **How are variables represented?** Explain how variables map to visual elements such as points, lines, colours, boxplots, or others.
+4. **What is the data range?** Describe the range and relevant scale of the axes, colours, or size.
+5. **What is the aspect ratio?** Describe the relative proportions of the plot where relevant.
+6. **What are the visible patterns?** Describe clusters, trends, variations, outliers, and other observable features without interpreting them.
+
+
+
+# Alt text and figure captions serve different purposes
+
+Alt text and figure captions complement each other:
+
+* **Alt text** describes what is visually present in the data visualisation.
+
+* **Figure captions** explain why the plot is included and what readers should learn from it.
+
+For example, alt text might describe a scatterplot's axes, colours, and clusters (if any), while its caption explains the relationship being investigated.
+
+Where a figure has no caption, alt text may need to provide both the visual description and the additional context.
+
+
+
+# Examples
+
+## Scatterplot
+
+```{r, warning = FALSE}
+#| label: fig-scatterplot
+
+penguins |>  
+  ggplot(aes(x = bill_depth_mm, y = bill_length_mm, color = species)) + 
+  geom_point() +
+  scale_x_continuous(breaks = seq(13, 22, 2)) +
+  scale_y_continuous(breaks = seq(30, 60, 10)) +
+  theme(aspect.ratio = 1)
+
+```
+
+<div class="callout callout-poor-alt">
+
+**Poor alt text**: A scatterplot showing penguins.
+
+*Why it is poor: This description identifies the general subject but provides almost no useful information. It does not identify the variables, explain what the points represent or describe any patterns. A reader cannot tell what relationship the plot is intended to show.*
+
+</div>
+
+<div class="callout callout-great-alt">
+
+**Better alt text**: A scatterplot of the penguin’s data from the palmerpenguin package. The plot has a bill depth (30 to 60mm) on the x-axis and a bill length (13 to 22 mm) on the y-axis. There are three species of penguins with different colour codes, Adelie (red), Chinstrap (green), and Gentoo (blue). The Gentoo penguins have an elliptical shape pointing to the top right, with the bill length ranging from 40 to 60 mm and bill depth ranging from 13 to 17.5 mm. The Adelie penguins have an elliptical shape pointing to the top right, with the bill length ranging from 15 to 22 mm and bill depth ranging from 30 to 48 mm. The Chinstrap has an elliptical shape pointing to the top right, with the bill length ranging from 40 to 60 mm and bill depth ranging from 16 to 22 mm.
+
+</div>
+
+<div class="callout callout-caption">
+
+**Caption**: Examining the differences in bill sizes of three species of penguins. Colour indicates species. Gentoo bills are smaller in depth but longer. Chinstrap and Adelie bills have similarly large depth but Chinstrap bills are longer.
+
+</div>
+
+
+## Data diagram
+
+```{r, echo = FALSE, out.width = "100%"}
+#| label: fig-data-diagram
+
+knitr::include_graphics(
+  "https://raw.githubusercontent.com/numbats/alt-text-for-data-plots/main/figures/diagram-1.png"
+)
+
+```
+
+<div class="callout callout-poor-alt">
+
+**Poor alt text**: A diagram showing raw data, categorised data and animated data.
+
+*Why it is poor: This description identifies the three stages, but does not explain how they relate to one another. It leaves out what changes during the transformation, including the conversion of values into categories and the addition of variables needed for animation.*
+
+</div>
+
+<div class="callout callout-great-alt">
+
+**Better alt text**: A diagram showing the data processing step starting from the raw to categorized and ending with animated data structure. There are three tables, Raw data, Categorized data, and Animated data. The Raw data have three columns, id, time, and values. It then got converted to a Categorized structure with three columns id, time, and values. The difference is the values column is in numerical format for the raw data structure, whereas values for the categorized structure are categorical variables. The last structure is called Animated data which is the transformation from the categorized data. There are four columns, id, time, qtile, and frame. The qtile column represents the category and the frame is assigned based on the unique ID.
+
+</div>
+
+<div class="callout callout-caption">
+
+**Caption**: The animation expects data with an ID and a time variable, along with a numerical variable (raw form), which is possibly converted to categorical (categorized). The data can be provided in the raw or categorized form and will be processed into the format needed for the animation, where the categorical variable is treated as a quantile and an animation frame variable is created.
+
+</div>
+
+## Boxplot
+
+```{r}
+#| label: fig-boxplot
+
+data(electoral)
+ggplot(electoral$polls, aes(x = Democrat, y = Margin)) +
+  geom_boxplot() +
+  theme(aspect.ratio = 1.2, panel.grid.major.x = element_blank())
+
+```
+
+<div class="callout callout-poor-alt">
+
+**Poor alt text**: Side-by-side boxplots showing vote margin for Democrat wins and non-wins. The median is around 12 for wins and 20 for non-wins. Both groups have an outlier.
+
+*Why it is poor: This description includes the plot type, groups, medians and the presence of outliers. However, it leaves out the scale and gives little indication of the spread of the distributions. It also does not describe how the groups differ in variability. Mentioning an outlier without indicating its approximate position provides limited information.*
+
+</div>
+
+<div class="callout callout-great-alt">
+
+**Better alt text**: Side-by-side boxplots of vote margin for Democrat=TRUE or FALSE. The the y-axis has tick marks at 0, 25, 50, 75. The median for TRUE is around 12, and for FALSE is around 20. The box for the TRUE is about twice as big that of FALSE. Each group has an outlier, at about 80 for TRUE and around 45 for FALSE.
+
+</div>
+
+<div class="callout callout-caption">
+
+**Caption**: Comparing the vote margin for electorates based on whether it was a democratic party win or not. The median margin is smaller and the margin is more varied, when it was a state won by the democrats. There is one democratic state with a massive margin of 80%.
+
+</div>
+
+
+## Lineplot
+
+```{r}
+#| label: fig-lineplot
+
+airquality |>
+  mutate(
+    Date = as.Date(
+      paste(1973, Month, Day, sep = "-")
+    )
+  ) |>
+  ggplot(aes(x = Date, y = Temp)) +
+  geom_line() +
+  labs(
+    x = "Date",
+    y = "Temperature (°F)"
+  )
+
+```
+
+<div class="callout callout-poor-alt">
+
+**Poor alt text**: A line plot showing daily temperatures in New York during 1973. Temperatures vary over time, with warmer and cooler days.
+
+*Why it is poor: This description identifies the subject and the general pattern, but it does not give the reader a sense of the temperature range or explain how temperatures change over the period. It is a reasonable starting point, but could communicate more about the data.*
+
+</div>
+
+<div class="callout callout-great-alt">
+
+**Better alt text**: A line plot showing daily temperature in New York from May to September 1973. Date is shown on the x-axis and temperature in degrees Fahrenheit on the y-axis, with values ranging from approximately 56°F to 97°F. The line fluctuates considerably from day to day, with several sharp rises and falls. The highest temperatures occur in July and August, while the lowest values appear towards the beginning and end of the period.
+
+</div>
+
+<div class="callout callout-caption">
+
+**Caption**: Daily temperatures in New York during the summer of 1973. The data show the seasonal pattern of warmer temperatures in midsummer and cooler conditions towards the start and end of the observation period.
+
+</div>
+
+
+## Barchart
+
+```{r}
+#| label: fig-barchart
+
+mpg |>
+  mutate(class = factor(
+    class,
+    levels = c(
+      "suv",
+      "pickup",
+      "midsize",
+      "compact",
+      "subcompact",
+      "minivan",
+      "2seater"
+    )
+  )) |>
+  ggplot(aes(x = class, weight = displ)) +
+  geom_bar() +
+  coord_flip() +
+  xlab("")
+
+```
+
+<div class="callout callout-poor-alt">
+
+**Poor alt text**: A bar chart showing the number of vehicles in seven classes. SUVs are the most common, followed by pickups, while two-seaters are the least common.
+
+*Why it is poor: This description identifies the categories and gives their ranking. It communicates the broad pattern, but does not explain the scale or give readers a sense of the size of the differences. Saying that SUVs are the most common is useful, but saying how they compare with other categories would make the description more informative.*
+
+</div>
+
+<div class="callout callout-great-alt">
+
+**Better alt text**: A vertical bar chart comparing the number of vehicles across seven classes in the `mpg` dataset. Vehicle class is shown on the x-axis and count on the y-axis. SUVs have the highest count, at around 60, followed by pickups at around 30. Midsize and compact cars each have counts of approximately 40. Subcompact cars and minivans have lower counts, while two-seaters are the least common class, with fewer than 10 vehicles.
+
+</div>
+
+<div class="callout callout-caption">
+
+**Caption**: SUVs are the most frequently represented vehicle class in the dataset, with almost twice as many observations as pickups.
+
+</div>
+
+## Animated Visualisation
+
+```{r, echo = FALSE, out.width = "100%"}
+#| label: fig-animation
+
+knitr::include_graphics(
+  "https://raw.githubusercontent.com/numbats/alt-text-for-data-plots/refs/heads/main/figures/animation-1.gif"
+)
+
+```
+
+<div class="callout callout-poor-alt">
+
+**Poor alt text**: An animated visualisation showing how Liberal voters from 2016 voted in 2019. Dots represent individuals and are coloured by gender. Some voters remain Liberal, while others move to different parties or do not vote.
+
+*Why it is poor: This description communicates the subject, the time period and the basic visual encoding. It also mentions the broad types of change. However, it does not describe the relative size of the flows, identify the main destination for voters who changed their affiliation, or explain the notable differences between gender groups. It gives the reader a general idea of the animation, but not enough detail to understand its most important patterns.*
+
+</div>
+
+<div class="callout callout-great-alt">
+
+**Better alt text**: An animated visualisation with s-curve shaded area showing the flow of Liberal voters from 2016 to the various parties in 2019, with people represented by dots coloured by their gender identification in the 2016 and 2019 surveys. There are three gender identifications, male, female, and other. Some Liberal did not vote in 2019.
+
+</div>
+
+<div class="callout callout-caption">
+
+**Caption**: The wallaby plot visualization shows how the Liberal party performs in keeping the old voters of different genders. Most voters remain loyal to the party, but a small fraction of voters with roughly equal male-to-female ratio switch primarily to the other major party, Labor. Interestingly, the few individuals who identified as neither male nor female (red) overwhelmingly shifted their party affiliations to the Greens.
+
+</div>

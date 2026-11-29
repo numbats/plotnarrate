@@ -1,0 +1,21 @@
+.callout {
+  padding: 1em;
+  margin: 1em 0;
+  border-left: 4px solid;
+  border-radius: 4px;
+}
+
+.callout-poor-alt {
+  background-color: #fff4f2;
+  border-color: #d9534f;
+}
+
+.callout-great-alt {
+  background-color: #f0f7ff;
+  border-color: #428bca;
+}
+
+.callout-caption {
+  background-color: #f5f5f5;
+  border-color: #777;
+}
