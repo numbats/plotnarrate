@@ -1,0 +1,41 @@
+---
+title: "Can null plots improve LLM generated alt text for residual plots?"
+vignette: >
+  %\VignetteIndexEntry{case_study}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+---
+
+```{r}
+#| label: setup
+library(plotnarrate)
+```
+
+# Why do we need alternative text for statistical graphic?
+
+(Why residual plots are important for regression diagnostics.)
+Alt-text provides a textual representation of visual content and can improve the accessibility of visualisations for readers with visual impairments. For data visualisations, effective descriptions should communicate the essential information conveyed by a chart, including relevant statistical relationships, trends, and patterns, rather than merely listing its visual components.
+
+(Why describing residual plots is challenging.)
+However, generating such descriptions remains challenging, particularly for residual plots, which are used to assess regression assumptions and identify potential model inadequacies. Their interpretation requires distinguishing systematic patterns from random variation. The lineup protocol supports this distinction by comparing an observed plot with plots generated under a null model.
+
+(How plotnarrate uses multimodal LLMs to generate descriptions.)
+**plotnarrate** ...
+
+(Introduce the two approaches: residual plot alone and residual plot alongside null plots.)
+
+
+
+
+# Dataset and plots
+
+
+# Generating alt text for multiple images
+
+
+
+# 

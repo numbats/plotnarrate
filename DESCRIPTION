@@ -41,6 +41,7 @@ Imports: knitr,
          usethis,
          BrailleR
 Suggests: 
+    quarto,
     rmarkdown
-VignetteBuilder: knitr
+VignetteBuilder: knitr, quarto
 Config/roxygen2/version: 8.1.1
